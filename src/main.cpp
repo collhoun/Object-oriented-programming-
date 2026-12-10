@@ -1,38 +1,21 @@
-#include <cstddef>
-#include <iostream>
-
-#include "lab05/tree.hpp"
-
-void printSelection(const Selection& selection) {
-    std::cout << selection.size() << '\n';
-
-    for (std::size_t i = 0; i < selection.size(); ++i) {
-        if (const auto fraction = selection[i].lock()) {
-            std::cout << *fraction << '\n';
-        } else {
-            std::cout << "[expired]\n";
-        }
-    }
-}
+#include "factories/registry.hpp"
+#include "repositories/university_repository.hpp"
+#include "services/university_command_service.hpp"
+#include "services/university_query_service.hpp"
+#include "ui/console_menu.hpp"
 
 int main() {
-    Tree tree;
-    const Fraction fractions[] = {Fraction(1, 2), Fraction(1, 4), Fraction(3, 4),
-                                  Fraction(1, 3), Fraction(2, 3), Fraction(5, 6)};
+    UniversityRepository repository;
 
-    for (const auto& fraction : fractions) {
-        tree.insert(fraction);
-    }
+    UniversityCommandService command(repository);
+    UniversityQueryService query(repository);
 
-    std::cout << "In-order traversal\n";
-    printSelection(tree.inOrder());
+    const auto student_registry = create_student_registry();
+    const auto criterion_registry = create_criterion_registry();
 
-    const FractionRange range(Fraction(1, 3), Fraction(3, 4));
-    const Selection selected = tree.select(range);
-    std::cout << "\nSelection [1/3, 3/4)\n";
-    printSelection(selected);
+    ConsoleMenu menu(command, query, student_registry, criterion_registry);
 
-    tree.erase(Fraction(1, 2));
-    std::cout << "\nSame selection after erasing 1/2\n";
-    printSelection(selected);
+    menu.run();
+
+    return 0;
 }
